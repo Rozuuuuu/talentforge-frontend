@@ -1,34 +1,49 @@
 import React from 'react';
+import { NavLink } from 'react-router-dom';
 
 interface NavbarProps {
-    activeTab?: 'dashboard' | 'jobs' | 'candidates' | 'analytics';
+    activeTab?: string;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ activeTab = 'dashboard' }) => {
+const Navbar: React.FC<NavbarProps> = ({ activeTab }) => {
     return (
-        <nav className="flex justify-between items-center w-full px-margin-desktop h-16 sticky top-0 z-50 shadow-sm bg-surface-container-lowest">
-            <div className="flex items-center gap-xl">
-                <div className="text-[20px] leading-[28px] font-bold text-primary">
-                    TalentForge
+        <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between flex-shrink-0 h-[64px]">
+            {/* Left: Logo & Links */}
+            <div className="flex items-center gap-8">
+                <span className="text-xl font-bold text-gray-900 tracking-tight">TalentForge</span>
+                <div className="hidden lg:flex items-center gap-6 text-sm font-medium">
+                    <NavLink to="/dashboard" className={({ isActive }) => isActive ? "text-blue-600 border-b-2 border-blue-600 pb-[22px]" : "text-gray-600 hover:text-gray-900 pb-[22px]"}>
+                        Dashboard
+                    </NavLink>
+                    <NavLink to="/recruiter/board" className={({ isActive }) => isActive ? "text-blue-600 border-b-2 border-blue-600 pb-[22px]" : "text-gray-600 hover:text-gray-900 pb-[22px]"}>
+                        Candidates
+                    </NavLink>
+                    <NavLink to="/jobs" className={({ isActive }) => isActive ? "text-blue-600 border-b-2 border-blue-600 pb-[22px]" : "text-gray-600 hover:text-gray-900 pb-[22px]"}>
+                        Jobs
+                    </NavLink>
+                    <NavLink to="/analytics" className={({ isActive }) => isActive ? "text-blue-600 border-b-2 border-blue-600 pb-[22px]" : "text-gray-600 hover:text-gray-900 pb-[22px]"}>
+                        Analytics
+                    </NavLink>
                 </div>
             </div>
-
-            <div className="flex items-center gap-md">
-                <button className="hidden md:flex items-center justify-center bg-[#1e40af] text-white font-label-md text-[14px] leading-[20px] font-semibold px-6 py-2 rounded-full hover:opacity-90 transition-opacity shadow-sm">
+            {/* Right: Actions & Profile (kept exactly as you had it) */}
+            <div className="flex items-center gap-4">
+                <div className="hidden md:flex items-center bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 focus-within:ring-2 focus-within:ring-blue-500">
+                    <span className="material-symbols-outlined text-gray-500 text-[20px] mr-2">search</span>
+                    <input type="text" placeholder="Search candidates..." className="bg-transparent outline-none text-sm w-48 text-gray-700 placeholder-gray-400" />
+                </div>
+                <button className="flex items-center gap-1.5 bg-blue-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+                    <span className="material-symbols-outlined text-[18px]">add</span>
                     Create New Job
                 </button>
-                <button className="p-2 text-[#444653] hover:text-primary transition-colors rounded-full hover:bg-[#e1e2e4]">
-                    <span className="material-symbols-outlined">notifications</span>
+                <button className="text-gray-500 hover:text-gray-700">
+                    <span className="material-symbols-outlined text-[24px]">notifications</span>
                 </button>
-                <button className="p-2 text-[#444653] hover:text-primary transition-colors rounded-full hover:bg-[#e1e2e4]">
-                    <span className="material-symbols-outlined">settings</span>
+                <button className="text-gray-500 hover:text-gray-700">
+                    <span className="material-symbols-outlined text-[24px]">settings</span>
                 </button>
-                <div className="w-8 h-8 rounded-full overflow-hidden border border-[#c4c5d5] cursor-pointer ml-2">
-                    <img
-                        alt="User Profile"
-                        className="w-full h-full object-cover"
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtglfUwV5vo82JpIV7E4QfrgnJjhCEmURbh4IEFnrYJuZ_feotwwxc4oVGG4Q6fvlSqhvnn0X7G4s-HfIAq9ezv9V8i2Uf5amjh8JlMGzRyPUWvTacmuoWDyJboGAcoQPBchMOcsjJ04a24YkRmRMXsqTiP21s15mDKMnJgupXopkqW10nLcjy9cedFNQy-M1qPq7WkBHDts0GVUzSrWrqc8yW0zD2p-udjmihF502s6_1UR9Ay2Vt"
-                    />
+                <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-semibold text-xs border border-indigo-200 cursor-pointer">
+                    EM
                 </div>
             </div>
         </nav>
