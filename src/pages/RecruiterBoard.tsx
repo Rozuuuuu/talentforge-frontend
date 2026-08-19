@@ -1,274 +1,105 @@
-import React, { useState } from 'react';
-import {
-    DndContext,
-    DragEndEvent,
-    DragOverlay,
-    DragStartEvent,
-    closestCorners,
-} from '@dnd-kit/core';
+import React from 'react';
+import { DndContext, DragEndEvent, closestCorners } from '@dnd-kit/core';
 import Navbar from '../components/common/Navbar';
 import KanbanColumn from '../components/recruiter/KanbanColumn';
-import CandidateCard from '../components/recruiter/CandidateCard';
-import { Column, Candidate } from '../types/kanban';
-import axios from 'axios';
-
-// Configure Axios to accept cookies (Required for Laravel Sanctum with HTTP-only cookies)
-axios.defaults.withCredentials = true;
-// If you use the Vite proxy below, you don't need a baseURL. If not, set to your Laravel URL.
-// axios.defaults.baseURL = 'http://localhost:8000'; 
-
-// ============================================================
-// API CALL: Laravel Sanctum integration
-// ============================================================
-const updateCandidateStatus = async (candidateId: string, newStatus: string) => {
-    try {
-        // STEP 1: Fetch CSRF cookie from Laravel (Required BEFORE any POST/PATCH/DELETE)
-        await axios.get('/sanctum/csrf-cookie');
-
-        // STEP 2: Make the actual API request
-        const response = await axios.patch(`/api/v1/candidates/${candidateId}/status`, {
-            status: newStatus
-        });
-
-        return response.data;
-    } catch (error: any) {
-        // Extract the error message from Laravel's standard error response shape
-        const message = error.response?.data?.message || error.message || "Failed to update candidate status.";
-        throw new Error(message);
-    }
-};
+import { useKanban } from '../hooks/useKanban';
 
 const RecruiterBoard: React.FC = () => {
-    const [columns, setColumns] = useState<Column[]>([
-        {
-            id: 'applied',
-            title: 'Applied',
-            color: 'bg-gray-700',
-            candidates: [
-                {
-                    id: '1',
-                    name: 'John Doe',
-                    title: 'React Developer',
-                    initials: 'JD',
-                    fitScore: 85,
-                    appliedDate: 'Applied 2d ago',
-                    status: 'applied',
-                    fitColor: 'high',
-                },
-                {
-                    id: '2',
-                    name: 'Alice Smith',
-                    title: 'UI Engineer',
-                    initials: 'AS',
-                    fitScore: 62,
-                    appliedDate: 'Applied 3d ago',
-                    status: 'applied',
-                    fitColor: 'medium',
-                },
-            ],
-        },
-        {
-            id: 'screening',
-            title: 'Screening',
-            color: 'bg-yellow-500',
-            candidates: [
-                {
-                    id: '3',
-                    name: 'Bob Johnson',
-                    title: 'Frontend Architect',
-                    initials: 'BJ',
-                    fitScore: 92,
-                    appliedDate: 'Today, 2:00 PM',
-                    status: 'screening',
-                    fitColor: 'high',
-                },
-            ],
-        },
-        {
-            id: 'tech_interview',
-            title: 'Technical Interview',
-            color: 'bg-orange-500',
-            candidates: [
-                {
-                    id: '4',
-                    name: 'Carol Williams',
-                    title: 'Senior Dev',
-                    initials: 'CW',
-                    fitScore: 35,
-                    appliedDate: 'Awaiting Feedback',
-                    status: 'tech_interview',
-                    fitColor: 'low',
-                },
-            ],
-        },
-        {
-            id: 'hr_interview',
-            title: 'HR Interview',
-            color: 'bg-blue-500',
-            candidates: [],
-        },
-        {
-            id: 'offer',
-            title: 'Offer',
-            color: 'bg-green-500',
-            candidates: [
-                {
-                    id: '5',
-                    name: 'Eva Martinez',
-                    title: 'Lead Engineer',
-                    initials: 'EM',
-                    fitScore: 98,
-                    appliedDate: 'Accepted',
-                    status: 'offer',
-                    fitColor: 'high',
-                },
-            ],
-        },
-    ]);
+    const { columns, isLoading, error, moveCandidate, isUpdating } = useKanban();
 
-    const [activeCandidate, setActiveCandidate] = useState<Candidate | null>(null);
-    const [isUpdating, setIsUpdating] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const handleDragStart = (event: DragStartEvent) => {
-        const { active } = event;
-        const activeData = active.data.current;
-        if (activeData) {
-            setActiveCandidate(activeData.candidate);
-        }
-    };
-
-    const handleDragEnd = async (event: DragEndEvent) => {
+    const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
-        setError(null);
+        if (!over) return;
 
-        if (!over) {
-            setActiveCandidate(null);
-            return;
-        }
+        // Find which column the candidate is in and where it's dropped
+        const activeId = active.id as string;
+        const overId = over.id as string;
 
-        const activeColumnId = columns.find((col) =>
-            col.candidates.some((c) => c.id === active.id)
-        )?.id;
+        // Check if over is a column or a candidate
+        const isOverColumn = columns?.some(col => col.id === overId);
+        let targetColumnId = overId;
 
-        const overColumnId = over.id as string;
-        const isOverColumn = columns.some((col) => col.id === overColumnId);
-
-        let targetColumnId = overColumnId;
         if (!isOverColumn) {
-            const overColumn = columns.find((col) =>
-                col.candidates.some((c) => c.id === over.id)
+            // If dropped on a candidate, find that candidate's column
+            const overColumn = columns?.find(col =>
+                col.candidates.some(c => String(c.id) === overId)
             );
             if (overColumn) {
                 targetColumnId = overColumn.id;
+            } else {
+                return;
             }
         }
 
-        if (!activeColumnId || !targetColumnId || activeColumnId === targetColumnId) {
-            setActiveCandidate(null);
-            return;
-        }
-
-        const activeColumn = columns.find((col) => col.id === activeColumnId);
-        const candidateIndex = activeColumn?.candidates.findIndex(
-            (c) => c.id === active.id
+        // Find which column the active candidate is in
+        const activeColumn = columns?.find(col =>
+            col.candidates.some(c => String(c.id) === activeId)
         );
 
-        if (candidateIndex === undefined || candidateIndex === -1 || !activeColumn) {
-            setActiveCandidate(null);
-            return;
-        }
+        if (!activeColumn) return;
+        if (activeColumn.id === targetColumnId) return; // Same column
 
-        // Save a backup for optimistic rollback
-        const backupColumns = JSON.parse(JSON.stringify(columns));
-        
-        // Optimistic UI Update (Move card immediately)
-        const [movedCandidate] = activeColumn.candidates.splice(candidateIndex, 1);
-        const targetColumn = columns.find((col) => col.id === targetColumnId);
-        if (targetColumn) {
-            movedCandidate.status = targetColumnId as Candidate['status'];
-            targetColumn.candidates.push(movedCandidate);
-        }
-        
-        setColumns([...columns]);
-        setActiveCandidate(null);
-        setIsUpdating(true);
-
-        // Call the REAL Laravel API here
-        try {
-            await updateCandidateStatus(movedCandidate.id, movedCandidate.status);
-        } catch (err: any) {
-            // Failure: Rollback UI and show error
-            setColumns(backupColumns);
-            setError(err.message || "Failed to update candidate status.");
-        } finally {
-            setIsUpdating(false);
-        }
+        // Move candidate
+        moveCandidate(Number(activeId), targetColumnId);
     };
 
+    if (isLoading) {
+        return (
+            <div className="bg-gray-100 min-h-screen flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+                    <p className="mt-4 text-gray-600">Loading candidates...</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="bg-gray-100 min-h-screen flex items-center justify-center">
+                <div className="text-center text-red-600">
+                    <p>Error loading kanban board</p>
+                    <p className="text-sm mt-2">{(error as Error).message}</p>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <div className="bg-gray-50 min-h-screen flex flex-col font-sans">
+        <div className="bg-gray-100 min-h-screen flex flex-col">
             <Navbar activeTab="candidates" />
 
-            <main className="flex-1 flex flex-col p-6 lg:p-10 lg:px-12 max-w-[1600px] w-full mx-auto relative">
-                {/* Global Loading & Error Indicators */}
-                <div className="absolute top-4 right-10 z-50 flex flex-col items-end gap-2">
-                    {isUpdating && (
-                        <div className="bg-blue-600 text-white text-xs font-medium px-4 py-1.5 rounded-full shadow-md animate-pulse flex items-center gap-2">
-                            <div className="w-2.5 h-2.5 bg-white/50 rounded-full animate-spin border-2 border-white border-t-transparent"></div>
-                            Saving changes...
-                        </div>
-                    )}
-                    {error && (
-                        <div className="bg-red-50 text-red-700 text-xs font-medium px-4 py-2 border border-red-200 rounded-lg shadow-sm flex items-center gap-2">
-                            <span className="material-symbols-outlined text-[16px]">error</span>
-                            {error}
-                        </div>
-                    )}
-                </div>
-
-                <header className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 flex-shrink-0">
+            <main className="flex-1 flex flex-col p-6 overflow-hidden h-[calc(100vh-64px)]">
+                <header className="mb-6 flex justify-between items-end flex-shrink-0">
                     <div>
-                        <h1 className="text-[26px] font-bold text-gray-900">
-                            Senior Frontend Developer
-                        </h1>
-                        <p className="text-[15px] text-gray-500 mt-1">
-                            San Francisco, CA • Full-time • 45 Candidates Active
-                        </p>
+                        <h1 className="text-2xl font-bold text-gray-900">Senior Frontend Developer</h1>
+                        <p className="text-gray-600 mt-1">San Francisco, CA • Full-time • {columns?.reduce((acc, col) => acc + col.candidates.length, 0)} Candidates Active</p>
                     </div>
-                    <div className="flex gap-2 self-end sm:self-auto">
-                        <button className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 bg-white rounded-lg text-[14px] font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                    <div className="flex gap-2">
+                        <button className="flex items-center gap-1 px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-600 hover:bg-gray-200 transition-colors">
                             <span className="material-symbols-outlined text-[18px]">filter_list</span>
                             Filter
                         </button>
-                        <button className="flex items-center gap-1.5 px-4 py-2 border border-gray-300 bg-white rounded-lg text-[14px] font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+                        <button className="flex items-center gap-1 px-3 py-1 border border-gray-300 rounded text-sm font-medium text-gray-600 hover:bg-gray-200 transition-colors">
                             <span className="material-symbols-outlined text-[18px]">sort</span>
                             Sort
                         </button>
                     </div>
                 </header>
 
-                <DndContext
-                    collisionDetection={closestCorners}
-                    onDragStart={handleDragStart}
-                    onDragEnd={handleDragEnd}
-                >
-                    <div className="flex-1 overflow-x-auto flex gap-6 lg:gap-8 pb-4 w-full">
-                        {columns.map((column) => (
-                            <div key={column.id} className="min-w-[300px] w-[300px] lg:w-[340px] flex-shrink-0 h-full">
-                                <KanbanColumn column={column} />
-                            </div>
+                <DndContext collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
+                    <div className="flex-1 overflow-x-auto flex gap-6 pb-4">
+                        {columns?.map((column) => (
+                            <KanbanColumn key={column.id} column={column} />
                         ))}
                     </div>
-
-                    <DragOverlay>
-                        {activeCandidate ? (
-                            <div className="bg-white rounded-lg shadow-lg cursor-grabbing w-[340px]">
-                                <CandidateCard candidate={activeCandidate} />
-                            </div>
-                        ) : null}
-                    </DragOverlay>
                 </DndContext>
+
+                {isUpdating && (
+                    <div className="fixed bottom-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg text-sm">
+                        Updating...
+                    </div>
+                )}
             </main>
         </div>
     );

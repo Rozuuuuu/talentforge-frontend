@@ -3,8 +3,7 @@ import Navbar from '../components/common/Navbar';
 import ProfileCard from '../components/candidate/ProfileCard';
 import FitScoreGauge from '../components/candidate/FitScoreGauge';
 import UploadZone from '../components/candidate/UploadZone';
-import ApplicationTable from '../components/candidate/ApplicationTable';
-import { Application } from '../components/candidate/ApplicationTable';
+import ApplicationTable, { Application } from '../components/candidate/ApplicationTable';
 
 const CandidateDashboard: React.FC = () => {
     const applications: Application[] = [
@@ -41,7 +40,7 @@ const CandidateDashboard: React.FC = () => {
         <div className="bg-[#f8f9fb] text-[#191c1e] font-body-md min-h-screen">
             <Navbar activeTab="dashboard" />
 
-            <main className="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop py-lg grid grid-cols-1 md:grid-cols-12 gap-6">
+            <main className="max-w-7xl mx-auto px-4 md:px-8 py-6 grid grid-cols-1 md:grid-cols-12 gap-6">
                 <div className="md:col-span-4 flex flex-col gap-6">
                     <ProfileCard
                         name="Alex Mercer"

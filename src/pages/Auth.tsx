@@ -1,11 +1,57 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const Auth: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
+    const { login, register } = useAuth();
+    const navigate = useNavigate();
+
+    const handleLogin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        setLoading(true);
+        try {
+            await login(email, password);
+            navigate('/candidate/dashboard');
+        } catch (err: any) {
+            setError(err.response?.data?.message || 'Login failed');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleRegister = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError('');
+        setLoading(true);
+        try {
+            // CSRF is handled inside register()
+            await register({
+                first_name: firstName,
+                last_name: lastName,
+                email,
+                password,
+                password_confirmation: confirmPassword,
+            });
+            navigate('/candidate/dashboard');
+        } catch (err: any) {
+            setError(err.response?.data?.message || 'Registration failed');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     return (
         <div className="flex min-h-screen w-full bg-white">
-            {/* ========== LEFT PANEL ========== */}
+            {/* LEFT PANEL - Branding */}
             <div className="hidden lg:flex w-1/2 bg-[#00288e] flex-col justify-center items-center p-12 relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-[#00288e] to-[#173bab] opacity-80 z-0"></div>
                 <div className="z-10 flex flex-col items-center text-center max-w-lg">
@@ -13,9 +59,7 @@ const Auth: React.FC = () => {
                         <h1 className="text-4xl font-bold text-white mb-2 tracking-tight">
                             TalentForge
                         </h1>
-                        <p className="text-lg text-[#dde1ff]">
-                            Hire Smarter, Faster.
-                        </p>
+                        <p className="text-lg text-[#dde1ff]">Hire Smarter, Faster.</p>
                     </div>
                     <div className="w-full max-w-md mt-8">
                         <img
@@ -34,14 +78,8 @@ const Auth: React.FC = () => {
                 </div>
             </div>
 
-            {/* ========== RIGHT PANEL ========== */}
+            {/* RIGHT PANEL - Auth Form */}
             <div className="flex flex-col w-full lg:w-1/2 bg-white justify-center items-center p-4 sm:p-8 lg:p-12">
-                {/* Mobile Logo */}
-                <div className="lg:hidden w-full text-center mb-8">
-                    <h1 className="text-xl font-bold text-[#00288e] mb-1">TalentForge</h1>
-                    <p className="text-sm text-[#444653]">Hire Smarter, Faster.</p>
-                </div>
-
                 <div className="w-full max-w-md">
                     {/* Tabs */}
                     <div className="flex mb-8 border-b border-[#c4c5d5]">
@@ -67,14 +105,19 @@ const Auth: React.FC = () => {
                         </button>
                     </div>
 
-                    {/* Login Form */}
+                    {error && (
+                        <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
+                            {error}
+                        </div>
+                    )}
+
                     {activeTab === 'login' && (
                         <div>
                             <div className="mb-8 text-center lg:text-left">
                                 <h2 className="text-xl font-semibold text-[#191c1e] mb-1">Welcome back</h2>
                                 <p className="text-sm text-[#444653]">Please enter your details to sign in.</p>
                             </div>
-                            <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+                            <form className="space-y-6" onSubmit={handleLogin}>
                                 <div>
                                     <label className="block text-xs font-medium text-[#191c1e] mb-1">Email</label>
                                     <div className="relative">
@@ -85,6 +128,9 @@ const Auth: React.FC = () => {
                                             className="w-full pl-10 pr-3 py-2 bg-[#f8f9fb] rounded-lg border border-[#c4c5d5] focus:outline-none focus:border-[#00288e] focus:ring-2 focus:ring-[#dde1ff] transition-all text-base text-[#191c1e] placeholder-[#6B7280]"
                                             placeholder="name@company.com"
                                             type="email"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            required
                                         />
                                     </div>
                                 </div>
@@ -103,14 +149,18 @@ const Auth: React.FC = () => {
                                             className="w-full pl-10 pr-3 py-2 bg-[#f8f9fb] rounded-lg border border-[#c4c5d5] focus:outline-none focus:border-[#00288e] focus:ring-2 focus:ring-[#dde1ff] transition-all text-base text-[#191c1e] placeholder-[#6B7280]"
                                             placeholder="••••••••"
                                             type="password"
+                                            value={password}
+                                            onChange={(e) => setPassword(e.target.value)}
+                                            required
                                         />
                                     </div>
                                 </div>
                                 <button
                                     className="w-full bg-[#00288e] text-white py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm flex justify-center items-center gap-1"
                                     type="submit"
+                                    disabled={loading}
                                 >
-                                    Sign In
+                                    {loading ? 'Loading...' : 'Sign In'}
                                     <span className="material-symbols-outlined text-lg">arrow_forward</span>
                                 </button>
                             </form>
@@ -135,14 +185,13 @@ const Auth: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Register Form */}
                     {activeTab === 'register' && (
                         <div>
                             <div className="mb-8 text-center lg:text-left">
                                 <h2 className="text-xl font-semibold text-[#191c1e] mb-1">Create an account</h2>
                                 <p className="text-sm text-[#444653]">Join TalentForge and start hiring smarter.</p>
                             </div>
-                            <form className="space-y-3" onSubmit={(e) => e.preventDefault()}>
+                            <form className="space-y-3" onSubmit={handleRegister}>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
                                         <label className="block text-xs font-medium text-[#191c1e] mb-1">First Name</label>
@@ -150,6 +199,9 @@ const Auth: React.FC = () => {
                                             className="w-full px-3 py-2 bg-[#f8f9fb] rounded-lg border border-[#c4c5d5] focus:outline-none focus:border-[#00288e] focus:ring-2 focus:ring-[#dde1ff] transition-all text-base text-[#191c1e] placeholder-[#6B7280]"
                                             placeholder="Jane"
                                             type="text"
+                                            value={firstName}
+                                            onChange={(e) => setFirstName(e.target.value)}
+                                            required
                                         />
                                     </div>
                                     <div>
@@ -158,6 +210,9 @@ const Auth: React.FC = () => {
                                             className="w-full px-3 py-2 bg-[#f8f9fb] rounded-lg border border-[#c4c5d5] focus:outline-none focus:border-[#00288e] focus:ring-2 focus:ring-[#dde1ff] transition-all text-base text-[#191c1e] placeholder-[#6B7280]"
                                             placeholder="Doe"
                                             type="text"
+                                            value={lastName}
+                                            onChange={(e) => setLastName(e.target.value)}
+                                            required
                                         />
                                     </div>
                                 </div>
@@ -167,6 +222,9 @@ const Auth: React.FC = () => {
                                         className="w-full px-3 py-2 bg-[#f8f9fb] rounded-lg border border-[#c4c5d5] focus:outline-none focus:border-[#00288e] focus:ring-2 focus:ring-[#dde1ff] transition-all text-base text-[#191c1e] placeholder-[#6B7280]"
                                         placeholder="jane@company.com"
                                         type="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        required
                                     />
                                 </div>
                                 <div>
@@ -175,6 +233,9 @@ const Auth: React.FC = () => {
                                         className="w-full px-3 py-2 bg-[#f8f9fb] rounded-lg border border-[#c4c5d5] focus:outline-none focus:border-[#00288e] focus:ring-2 focus:ring-[#dde1ff] transition-all text-base text-[#191c1e] placeholder-[#6B7280]"
                                         placeholder="Create a strong password"
                                         type="password"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                        required
                                     />
                                 </div>
                                 <div>
@@ -183,14 +244,18 @@ const Auth: React.FC = () => {
                                         className="w-full px-3 py-2 bg-[#f8f9fb] rounded-lg border border-[#c4c5d5] focus:outline-none focus:border-[#00288e] focus:ring-2 focus:ring-[#dde1ff] transition-all text-base text-[#191c1e] placeholder-[#6B7280]"
                                         placeholder="Repeat password"
                                         type="password"
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        required
                                     />
                                 </div>
                                 <div className="pt-2">
                                     <button
                                         className="w-full bg-[#00288e] text-white py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition-opacity shadow-sm"
                                         type="submit"
+                                        disabled={loading}
                                     >
-                                        Create Account
+                                        {loading ? 'Loading...' : 'Create Account'}
                                     </button>
                                 </div>
                                 <p className="text-center text-xs font-medium text-[#444653] mt-3">

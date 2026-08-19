@@ -3,10 +3,9 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Auth from './pages/Auth';
 import CandidateDashboard from './pages/CandidateDashboard';
 import RecruiterBoard from './pages/RecruiterBoard';
-import Analytics from './pages/Analytics';
-import Jobs from './pages/Jobs'; // <--- IMPORT THE NEW JOBS PAGE
-
-// Remove the placeholder const JobsPlaceholder = ...
+import AdminDashboard from './pages/AdminDashboard';
+import NotFound from './pages/NotFound';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
     return (
@@ -14,11 +13,35 @@ function App() {
             <Routes>
                 <Route path="/" element={<Auth />} />
                 <Route path="/login" element={<Auth />} />
-                <Route path="/dashboard" element={<div className="p-10 text-gray-500">Dashboard page coming soon.</div>} />
-                <Route path="/candidate/dashboard" element={<CandidateDashboard />} />
-                <Route path="/recruiter/board" element={<RecruiterBoard />} />
-                <Route path="/jobs" element={<Jobs />} /> {/* <--- REPLACE THE PLACEHOLDER WITH THIS */}
-                <Route path="/analytics" element={<Analytics />} />
+
+                <Route
+                    path="/candidate/dashboard"
+                    element={
+                        <ProtectedRoute requiredRole="candidate">
+                            <CandidateDashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/recruiter/board"
+                    element={
+                        <ProtectedRoute requiredRole="recruiter">
+                            <RecruiterBoard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route
+                    path="/admin/analytics"
+                    element={
+                        <ProtectedRoute requiredRole="admin">
+                            <AdminDashboard />
+                        </ProtectedRoute>
+                    }
+                />
+
+                <Route path="*" element={<NotFound />} />
             </Routes>
         </BrowserRouter>
     );
